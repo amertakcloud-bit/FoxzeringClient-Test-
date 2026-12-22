@@ -633,7 +633,7 @@ public class ScreenshotManagerScreen extends Screen {
                     Files.createDirectories(screenshotsDir);
                 } catch (IOException ignored) {
                 }
-                Util.getPlatform().openFile(screenshotsDir.toFile());
+                com.mojang.blaze3d.Blaze3D.openPath(screenshotsDir.toFile().toPath());
             }
             return true;
         }

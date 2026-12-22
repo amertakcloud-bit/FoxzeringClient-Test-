@@ -1,9 +1,7 @@
 package com.foxzeringc.client.ui.render;
 
-import com.mojang.renderpearl.backend.opengl.GlDevice;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NanoVG;
@@ -35,6 +33,7 @@ public final class UiRenderer {
 
     private long vg;
     private boolean inFrame;
+    private int mainFbo;
 
     private final NVGColor tempColor = NVGColor.calloc();
     private final float[] textBounds = new float[4];
@@ -93,11 +92,15 @@ public final class UiRenderer {
         ensureInitialized();
         saveGlState();
 
-        RenderTarget target = Minecraft.getInstance().getMainRenderTarget();
-        if (target != null && target.getColorTexture() instanceof GlTexture glTex
-                && RenderSystem.getDevice() instanceof GlDevice glDevice) {
-            int fbo = glTex.getFbo(glDevice.directStateAccess(), null);
-            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
+        RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+        if (target != null && target.getColorTexture() instanceof GlTexture glTex) {
+            // GlDevice is package-private in 26.3, so attach the main color texture to our own framebuffer.
+            if (mainFbo == 0) {
+                mainFbo = GL30.glGenFramebuffers();
+            }
+            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, mainFbo);
+            GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0,
+                    GL11.GL_TEXTURE_2D, glTex.glId(), 0);
             GL11.glViewport(0, 0, target.width, target.height);
         }
 

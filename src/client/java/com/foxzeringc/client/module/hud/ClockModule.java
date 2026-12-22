@@ -74,7 +74,7 @@ public class ClockModule extends HudModule {
                 }
                 return;
             }
-            long dayTicks = client.level.getDayTime() % 24000L;
+            long dayTicks = client.level.getOverworldClockTime() % 24000L;
             if (dayTicks < 0L) {
                 dayTicks += 24000L;
             }

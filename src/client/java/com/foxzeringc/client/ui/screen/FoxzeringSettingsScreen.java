@@ -904,7 +904,7 @@ public class FoxzeringSettingsScreen extends Screen {
             if (openFolderBtnRect.contains(mx, my)) {
                 ConfigManager config = FoxzeringClient.getConfigManager();
                 if (config != null) {
-                    Util.getPlatform().openFile(config.getBaseDir().toFile());
+                    com.mojang.blaze3d.Blaze3D.openPath(config.getBaseDir().toFile().toPath());
                 }
                 return true;
             }
@@ -1040,8 +1040,8 @@ public class FoxzeringSettingsScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         int keyCode = event.key();
-        int scanCode = event.scancode();
-        int modifiers = event.modifiers();
+        int scanCode = 0; // unused by our widgets
+        int modifiers = 0;
 
         if (activeTab.isModuleTab() && selectedModule != null) {
             if (moduleDetailKeybind != null && moduleDetailKeybind.keyPressed(keyCode, scanCode, modifiers)) {
@@ -1116,7 +1116,7 @@ public class FoxzeringSettingsScreen extends Screen {
             return super.charTyped(event);
         }
         char ch = (char) event.codepoint();
-        int modifiers = event.modifiers();
+        int modifiers = 0;
 
         if (activeTab.isModuleTab() && selectedModule != null) {
             for (int i = 0; i < settingRows.size(); i++) {

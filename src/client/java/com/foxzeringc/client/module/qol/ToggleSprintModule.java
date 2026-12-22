@@ -93,7 +93,7 @@ public final class ToggleSprintModule extends Module {
 
     private static void renderHudIndicator() {
         Minecraft client = Minecraft.getInstance();
-        if (client == null || client.options.hideGui || client.player == null) {
+        if (client == null || client.gui.hud.isHidden() || client.player == null) {
             return;
         }
         if (client.gui.screen() != null && HUD_EDITOR_SCREEN_CLASS.equals(client.gui.screen().getClass().getName())) {

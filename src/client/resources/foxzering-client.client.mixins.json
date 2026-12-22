@@ -1,0 +1,17 @@
+{
+	"required": true,
+	"package": "com.foxzeringc.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"MouseHandlerMixin",
+		"GuiMixin",
+		"GameRendererMixin",
+		"MinecraftMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

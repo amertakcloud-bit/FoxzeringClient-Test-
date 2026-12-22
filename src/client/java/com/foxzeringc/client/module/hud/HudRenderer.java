@@ -53,7 +53,7 @@ public final class HudRenderer {
 
     private static void renderAll() {
         Minecraft client = Minecraft.getInstance();
-        if (client == null || client.options.hideGui) {
+        if (client == null || client.gui.hud.isHidden()) {
             return;
         }
         if (client.gui.screen() != null && HUD_EDITOR_SCREEN_CLASS.equals(client.gui.screen().getClass().getName())) {
