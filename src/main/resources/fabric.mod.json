@@ -1,0 +1,31 @@
+{
+	"schemaVersion": 1,
+	"id": "foxzeringclient",
+	"version": "${version}",
+	"name": "Foxzering Client",
+	"description": "A clean, high-DPI, fair-play client-side PvP utility mod for Minecraft 1.21.11.",
+	"authors": [
+		"Foxzering"
+	],
+	"contact": {
+		"homepage": "https://fabricmc.net/",
+		"sources": "https://github.com/FabricMC/fabric-example-mod"
+	},
+	"license": "CC0-1.0",
+	"icon": "assets/foxzeringclient/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"com.foxzering.FoxzeringClient"
+		]
+	},
+	"mixins": [
+		"foxzeringclient.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}
