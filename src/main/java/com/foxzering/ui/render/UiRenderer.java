@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.nanovg.NanoVGGL3;
+import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
@@ -18,8 +19,12 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL33;
 import org.lwjgl.system.MemoryUtil;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
+import java.util.HashMap;
+import java.util.Map;
 
 public final class UiRenderer {
 
@@ -67,6 +72,9 @@ public final class UiRenderer {
     private boolean prevStencilTest;
     private int prevStencilWritemask;
     private boolean prevScissorTest;
+
+    private static final String ASSETS = "/assets/foxzeringclient/";
+    private final Map<String, Integer> images = new HashMap<>();
 
     private UiRenderer() {
     }
@@ -193,6 +201,51 @@ public final class UiRenderer {
         NanoVG.nvgFontSize(vg, size);
         NanoVG.nvgTextAlign(vg, ALIGN_LEFT | ALIGN_TOP);
         return NanoVG.nvgTextBounds(vg, 0.0f, 0.0f, text, textBounds);
+    }
+
+    private int image(String name) {
+        return images.computeIfAbsent(name, key -> {
+            try (InputStream in = UiRenderer.class.getResourceAsStream(ASSETS + key)) {
+                if (in == null) {
+                    return 0;
+                }
+                byte[] bytes = in.readAllBytes();
+                ByteBuffer data = MemoryUtil.memAlloc(bytes.length);
+                try {
+                    data.put(bytes).flip();
+                    return NanoVG.nvgCreateImageMem(vg, NanoVG.NVG_IMAGE_GENERATE_MIPMAPS, data);
+                } finally {
+                    MemoryUtil.memFree(data);
+                }
+            } catch (IOException e) {
+                return 0;
+            }
+        });
+    }
+
+    /** Draws a bundled image so that it covers the rectangle, cropping the overflow. */
+    public void drawImageCover(String name, float x, float y, float w, float h) {
+        int id = image(name);
+        if (id == 0) {
+            return;
+        }
+        int[] iw = new int[1];
+        int[] ih = new int[1];
+        NanoVG.nvgImageSize(vg, id, iw, ih);
+        float scale = Math.max(w / iw[0], h / ih[0]);
+        float dw = iw[0] * scale;
+        float dh = ih[0] * scale;
+        try (NVGPaint paint = NVGPaint.calloc()) {
+            NanoVG.nvgImagePattern(vg, x + (w - dw) * 0.5f, y + (h - dh) * 0.5f, dw, dh, 0f, id, 1f, paint);
+            NanoVG.nvgBeginPath(vg);
+            NanoVG.nvgRect(vg, x, y, w, h);
+            NanoVG.nvgFillPaint(vg, paint);
+            NanoVG.nvgFill(vg);
+        }
+    }
+
+    public void drawLogo(float x, float y, float size) {
+        drawImageCover("icon.png", x, y, size, size);
     }
 
     public void pushScissor(float x, float y, float w, float h) {
@@ -324,6 +377,7 @@ public final class UiRenderer {
     }
 
     public void destroy() {
+        images.clear();
         if (vg != 0L) {
             NanoVGGL3.nvgDelete(vg);
             vg = 0L;

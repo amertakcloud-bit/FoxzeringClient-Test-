@@ -303,7 +303,7 @@ public class ScreenshotManagerScreen extends Screen {
         int fbW = Math.max(1, window.getWidth());
         int fbH = Math.max(1, window.getHeight());
 
-        pixelRatio = fbH >= 1800 ? 2.0f : 1.0f;
+        pixelRatio = Math.max(1.0f, Math.min(fbW / 960f, fbH / 600f));
         logicalWidth = Math.max(1, Math.round(fbW / pixelRatio));
         logicalHeight = Math.max(1, Math.round(fbH / pixelRatio));
 

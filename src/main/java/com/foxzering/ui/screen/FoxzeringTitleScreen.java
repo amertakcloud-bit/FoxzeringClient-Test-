@@ -19,8 +19,11 @@ import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
+import net.fabricmc.loader.api.FabricLoader;
 import org.lwjgl.glfw.GLFW;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,7 +50,6 @@ public class FoxzeringTitleScreen extends Screen {
     }
 
     private static final int DEFAULT_CANVAS = 0xFF101510;
-    private static final float GRID_SPACING = 48f;
 
     private final AnimationUtil.FrameTimer frameTimer = new AnimationUtil.FrameTimer();
     private final AnimationUtil.SmoothValue introAnim = new AnimationUtil.SmoothValue(0f, 220f);
@@ -55,7 +57,15 @@ public class FoxzeringTitleScreen extends Screen {
     private final List<MenuButton> primaryButtons = new ArrayList<>();
     private final List<MenuButton> secondaryButtons = new ArrayList<>();
 
-    private float elapsedTime;
+    // Put your own links here.
+    private static final String TIKTOK_URL = "https://www.tiktok.com/";
+    private static final String TELEGRAM_URL = "https://telegram.org/";
+    private static final String DISCORD_URL = "https://discord.com/";
+    private static final String WEBSITE_URL = "https://fabricmc.net/";
+
+    private final List<MenuButton> linkButtons = new ArrayList<>();
+    private MenuButton modsButton;
+
     private int logicalWidth;
     private int logicalHeight;
     private float pixelRatio = 1.0f;
@@ -80,11 +90,20 @@ public class FoxzeringTitleScreen extends Screen {
 
         Minecraft mc = Minecraft.getInstance();
 
+        linkButtons.clear();
+        addLink("TikTok", TIKTOK_URL);
+        addLink("Telegram", TELEGRAM_URL);
+        addLink("Discord", DISCORD_URL);
+        addLink("Website", WEBSITE_URL);
+        modsButton = FabricLoader.getInstance().isModLoaded("modmenu")
+                ? new MenuButton("Mods", false, this::openModMenu)
+                : null;
+
         primaryButtons.add(new MenuButton("Singleplayer", false,
                 () -> mc.setScreen(new SelectWorldScreen(this))));
         primaryButtons.add(new MenuButton("Multiplayer", false,
                 () -> mc.setScreen(new JoinMultiplayerScreen(this))));
-        primaryButtons.add(new MenuButton("Foxzering Settings", false,
+        primaryButtons.add(new MenuButton("Foxzering Client", false,
                 () -> mc.setScreen(new FoxzeringSettingsScreen())));
         primaryButtons.add(new MenuButton("Minecraft Settings", false,
                 () -> mc.setScreen(new OptionsScreen(this, mc.options))));
@@ -98,6 +117,21 @@ public class FoxzeringTitleScreen extends Screen {
                 () -> mc.setScreen(new RealmsMainScreen(this))));
         secondaryButtons.add(new MenuButton("Screenshots", false,
                 () -> mc.setScreen(new ScreenshotManagerScreen(this))));
+    }
+
+    private void addLink(String label, String url) {
+        linkButtons.add(new MenuButton(label, false, () -> Util.getPlatform().openUri(URI.create(url))));
+    }
+
+    private void openModMenu() {
+        try {
+            Object screen = Class.forName("com.terraformersmc.modmenu.api.ModMenuApi")
+                    .getMethod("createModsScreen", Screen.class)
+                    .invoke(null, this);
+            Minecraft.getInstance().setScreen((Screen) screen);
+        } catch (ReflectiveOperationException e) {
+            FoxzeringClient.LOGGER.warn("Could not open Mod Menu", e);
+        }
     }
 
     @Override
@@ -127,7 +161,7 @@ public class FoxzeringTitleScreen extends Screen {
         int fbW = Math.max(1, window.getWidth());
         int fbH = Math.max(1, window.getHeight());
 
-        pixelRatio = fbH >= 1800 ? 2.0f : 1.0f;
+        pixelRatio = Math.max(1.0f, Math.min(fbW / 960f, fbH / 600f));
         logicalWidth = Math.max(1, Math.round(fbW / pixelRatio));
         logicalHeight = Math.max(1, Math.round(fbH / pixelRatio));
     }
@@ -149,7 +183,6 @@ public class FoxzeringTitleScreen extends Screen {
         updateViewportMetrics();
 
         float dt = frameTimer.tick();
-        elapsedTime += dt;
         float introT = introAnim.update(dt);
 
         double uiMouseX = toUiMouseX(mouseX);
@@ -169,7 +202,9 @@ public class FoxzeringTitleScreen extends Screen {
             float btnW = AnimationUtil.clamp(logicalWidth * 0.28f, 240f, Math.min(340f, logicalWidth - 48f));
             float btnH = logicalHeight < 520 ? 34f : 38f;
             float btnGap = 8f;
-            float primaryTotalH = primaryButtons.size() * btnH + (primaryButtons.size() - 1) * btnGap;
+            float modsSize = 52f;
+            // Singleplayer, Multiplayer, the settings row and Quit: four rows, plus Mods.
+            float primaryTotalH = 4 * btnH + 3 * btnGap + (modsButton != null ? modsSize + btnGap : 0f);
 
             float pillH = 28f;
             float pillGap = 8f;
@@ -192,13 +227,36 @@ public class FoxzeringTitleScreen extends Screen {
             float btnX = Math.round(centerX - btnW * 0.5f);
             float curY = Math.round(stackTop + headerH + headerGap + slideY);
 
-            for (MenuButton button : primaryButtons) {
-                button.rect = new HitRect(btnX, curY, btnW, btnH);
-                boolean hovered = button.rect.contains(uiMouseX, uiMouseY);
-                button.hoverAnim.setTarget(hovered ? 1f : 0f);
-                float ht = button.hoverAnim.update(dt);
-                renderPrimaryButton(ui, button, ht, theme);
-                curY += btnH + btnGap;
+            float halfW = (btnW - btnGap) * 0.5f;
+            for (int i = 0; i < primaryButtons.size(); i++) {
+                MenuButton button = primaryButtons.get(i);
+                if (i == 2) {
+                    button.rect = new HitRect(btnX, curY, halfW, btnH);
+                } else if (i == 3) {
+                    button.rect = new HitRect(btnX + halfW + btnGap, curY, halfW, btnH);
+                } else {
+                    button.rect = new HitRect(btnX, curY, btnW, btnH);
+                }
+                drawButton(ui, button, uiMouseX, uiMouseY, dt, theme);
+                if (i != 2) {
+                    curY += btnH + btnGap;
+                }
+                if (i == 3 && modsButton != null) {
+                    modsButton.rect = new HitRect(Math.round(centerX - modsSize * 0.5f), curY, modsSize, modsSize);
+                    drawButton(ui, modsButton, uiMouseX, uiMouseY, dt, theme);
+                    curY += modsSize + btnGap;
+                }
+            }
+
+            float linkW = 76f;
+            float linkH = 30f;
+            float linkX = logicalWidth - linkW - 28f;
+            float linkY = Math.round((logicalHeight - linkButtons.size() * (linkH + btnGap)) * 0.5f);
+            for (MenuButton link : linkButtons) {
+                link.rect = new HitRect(linkX, linkY, linkW, linkH);
+                link.hoverAnim.setTarget(link.rect.contains(uiMouseX, uiMouseY) ? 1f : 0f);
+                renderSecondaryPill(ui, link, link.hoverAnim.update(dt), theme);
+                linkY += linkH + btnGap;
             }
 
             float pillStartX = Math.round(centerX - secondaryRowW * 0.5f);
@@ -224,25 +282,14 @@ public class FoxzeringTitleScreen extends Screen {
         }
     }
 
+    private void drawButton(UiRenderer ui, MenuButton button, double mx, double my, float dt, Theme.ThemePreset theme) {
+        button.hoverAnim.setTarget(button.rect.contains(mx, my) ? 1f : 0f);
+        renderPrimaryButton(ui, button, button.hoverAnim.update(dt), theme);
+    }
+
     private void renderAnimatedBackground(UiRenderer ui, Theme.ThemePreset theme) {
-        float driftX = (elapsedTime * 6f) % GRID_SPACING;
-        float driftY = (elapsedTime * 4f) % GRID_SPACING;
-
-        int gridColor = withAlpha(theme.border(), 0.28f);
-        int nodeColor = withAlpha(theme.accent(), 0.14f);
-
-        for (float x = driftX - GRID_SPACING; x < logicalWidth + GRID_SPACING; x += GRID_SPACING) {
-            ui.drawLine(x, 0f, x, logicalHeight, 1f, gridColor);
-        }
-        for (float y = driftY - GRID_SPACING; y < logicalHeight + GRID_SPACING; y += GRID_SPACING) {
-            ui.drawLine(0f, y, logicalWidth, y, 1f, gridColor);
-        }
-
-        for (float x = driftX; x < logicalWidth; x += GRID_SPACING * 3f) {
-            for (float y = driftY; y < logicalHeight; y += GRID_SPACING * 3f) {
-                ui.drawCircle(x, y, 1.5f, nodeColor);
-            }
-        }
+        ui.drawImageCover("background.jpg", 0f, 0f, logicalWidth, logicalHeight);
+        ui.drawRect(0f, 0f, logicalWidth, logicalHeight, 0x55000000);
 
         float margin = 20f;
         float bracket = 16f;
@@ -263,16 +310,15 @@ public class FoxzeringTitleScreen extends Screen {
 
     private void renderBranding(UiRenderer ui, float centerX, float topY, Theme.ThemePreset theme) {
 
-        float markSize = 22f;
-        float markX = Math.round(centerX - markSize * 0.5f);
-        float markY = Math.round(topY);
-        ui.drawRoundedRect(markX, markY, markSize, markSize, 5f, theme.accentSubtle());
-        ui.drawRoundedRectOutline(markX, markY, markSize, markSize, 5f, 1f, theme.accent());
-        ui.drawCircle(centerX, markY + markSize * 0.5f, 3f, theme.accent());
-
-        float titleY = topY + 46f;
-        ui.drawText(FontManager.INTER_SEMIBOLD, 30f, centerX, titleY,
-                "FOXZERING", theme.textPrimary(), UiRenderer.ALIGN_CENTER | UiRenderer.ALIGN_MIDDLE);
+        float logoSize = 34f;
+        float titleSize = 30f;
+        String title = "FOXZERING CLIENT";
+        float titleW = ui.measureText(FontManager.INTER_SEMIBOLD, titleSize, title);
+        float startX = Math.round(centerX - (logoSize + 10f + titleW) * 0.5f);
+        float titleY = topY + 36f;
+        ui.drawLogo(startX, titleY - logoSize * 0.5f, logoSize);
+        ui.drawText(FontManager.INTER_SEMIBOLD, titleSize, startX + logoSize + 10f, titleY,
+                title, theme.textPrimary(), UiRenderer.ALIGN_LEFT | UiRenderer.ALIGN_MIDDLE);
 
         String badgeText = "1.0.0 \u2022 MC 1.21.11";
         float badgeTextW = ui.measureText(FontManager.MONO_REGULAR, 10.5f, badgeText);
@@ -330,6 +376,16 @@ public class FoxzeringTitleScreen extends Screen {
             for (MenuButton button : primaryButtons) {
                 if (button.rect.contains(mx, my)) {
                     button.action.run();
+                    return true;
+                }
+            }
+            if (modsButton != null && modsButton.rect.contains(mx, my)) {
+                modsButton.action.run();
+                return true;
+            }
+            for (MenuButton link : linkButtons) {
+                if (link.rect.contains(mx, my)) {
+                    link.action.run();
                     return true;
                 }
             }

@@ -209,7 +209,7 @@ public class FoxzeringSettingsScreen extends Screen {
         int fbW = Math.max(1, window.getWidth());
         int fbH = Math.max(1, window.getHeight());
 
-        pixelRatio = fbH >= 1800 ? 2.0f : 1.0f;
+        pixelRatio = Math.max(1.0f, Math.min(fbW / 960f, fbH / 600f));
         logicalWidth = Math.max(1, Math.round(fbW / pixelRatio));
         logicalHeight = Math.max(1, Math.round(fbH / pixelRatio));
 
@@ -289,9 +289,10 @@ public class FoxzeringSettingsScreen extends Screen {
 
         ui.drawLine(winX + SIDEBAR_WIDTH, winY + 1f, winX + SIDEBAR_WIDTH, winY + winH - 1f, 1f, theme.border());
 
-        ui.drawText(FontManager.INTER_SEMIBOLD, 15f, winX + 18f, winY + 24f, "FOXZERING",
+        ui.drawLogo(winX + 12f, winY + 15f, 18f);
+        ui.drawText(FontManager.INTER_SEMIBOLD, 12f, winX + 34f, winY + 24f, "FOXZERING CLIENT",
                 theme.textPrimary(), UiRenderer.ALIGN_LEFT | UiRenderer.ALIGN_MIDDLE);
-        ui.drawText(FontManager.MONO_REGULAR, 10f, winX + 18f, winY + 42f, "CLIENT  1.21.11",
+        ui.drawText(FontManager.MONO_REGULAR, 10f, winX + 18f, winY + 42f, "MC  1.21.11",
                 theme.textMuted(), UiRenderer.ALIGN_LEFT | UiRenderer.ALIGN_MIDDLE);
 
         activeBarY.setTarget(getSidebarItemY(activeTab.ordinal()));
